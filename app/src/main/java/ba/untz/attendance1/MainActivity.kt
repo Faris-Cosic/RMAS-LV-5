@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             Attendance1Theme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    ProfessorScreen(modifier = Modifier.padding(innerPadding))
+                    AppNavigation(modifier = Modifier.padding(innerPadding))
                 }
             }
         }
