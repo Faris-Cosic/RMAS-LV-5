@@ -16,6 +16,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 
 @Serializable
 data object LectureList : NavKey
@@ -30,6 +32,10 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
         modifier = modifier,
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
         entryProvider = entryProvider {
             entry<LectureList> {
                 LectureListScreen(
@@ -38,10 +44,9 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                 )
             }
             entry<LectureDetail> { key ->
-                ProfessorScreen() // ekran iz Lab 5; u Dijelu 3 ide ProfessorRoute
+                ProfessorRoute(lectureId = key.lectureId)
             }
-        }
-    )
+        }    )
 }
 
 @Composable

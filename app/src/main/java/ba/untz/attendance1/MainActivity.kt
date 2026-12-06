@@ -1,5 +1,7 @@
 package ba.untz.attendance1
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import android.content.res.Configuration
 import android.os.Bundle
 import android.util.Log
@@ -69,6 +71,11 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    override fun onStart() { super.onStart(); Log.d("Lab6", "Activity onStart") }
+    override fun onResume() { super.onResume(); Log.d("Lab6", "Activity onResume") }
+    override fun onPause() { super.onPause(); Log.d("Lab6", "Activity onPause") }
+    override fun onStop() { super.onStop(); Log.d("Lab6", "Activity onStop") }
+    override fun onDestroy() { super.onDestroy(); Log.d("Lab6", "Activity onDestroy") }
 }
 
 @Composable
@@ -219,49 +226,66 @@ fun WindowControls(
         }
     }
 }
+@Composable
+fun ProfessorRoute(lectureId: String, modifier: Modifier = Modifier) {
+    val vm: LectureViewModel = viewModel { LectureViewModel(lectureId) }
+    val state by vm.uiState.collectAsStateWithLifecycle()
+
+    ProfessorScreen(
+        state = state,
+        onOpen = { vm.openWindow(it) },
+        onQueryChange = { vm.setQuery(it) },
+        onOnlyLateChange = { vm.setOnlyLate(it) },
+        onSave = { vm.addCheckIn(it) },
+        modifier = modifier
+    )
+}
 
 @Composable
-fun ProfessorScreen(modifier: Modifier = Modifier) {
-    var openWindow by rememberSaveable { mutableStateOf<Window?>(null) }
-    var checkIns by remember {mutableStateOf(sampleCheckIns)}
-
-    var query by rememberSaveable {mutableStateOf<String>("")}
-    var lateOnly by rememberSaveable {mutableStateOf(false)}
-
-
+fun ProfessorScreen(
+    state: LectureUiState,
+    onOpen: (Window) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onOnlyLateChange: (Boolean) -> Unit,
+    onSave: (CheckIn) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        WindowControls(openWindow = openWindow, onOpen = { openWindow = it })
+        Text(
+            text = "Lecture ${state.lecture.number} · ${state.lecture.title}",
+            style = MaterialTheme.typography.titleLarge
+        )
+        Spacer(Modifier.height(8.dp))
+        WindowControls(openWindow = state.openWindow, onOpen = onOpen)
         Spacer(Modifier.height(8.dp))
 
-        if (openWindow == null) {
+        val w = state.openWindow
+        if (w == null) {
             Text("Open a window to see check ins")
         } else {
-            val visible = checkIns.filter { it.window == openWindow && it.student.name.contains(query, ignoreCase = true) && (!lateOnly || it.status is CheckInStatus.Late)}
-            AttendanceSummary(visible)
-            SearchField(query, {query = it})
-            LateOnlySwitch(lateOnly, {lateOnly = it})
+            AttendanceSummary(state.inWindow)
+            SearchField(state.query, onQueryChange)
+            LateOnlySwitch(state.onlyLate, onOnlyLateChange)
             Spacer(Modifier.height(8.dp))
             Column {
-                if(visible.isEmpty()){
+                if (state.shown.isEmpty()) {
                     Text("No check-ins match the filter.")
                 }
-                visible.forEach { checkIn ->
-                    CheckInCard(checkIn, checkIns)
+                state.shown.forEach { checkIn ->
+                    CheckInCard(checkIn, state.checkIns)
                 }
             }
 
-            openWindow?.let {w ->
-                ManualCheckInForm(
-                    window = w,
-                    existing = checkIns,
-                    onSave = {checkIns = checkIns + it}
-                )
-            }
+            ManualCheckInForm(
+                window = w,
+                existing = state.checkIns,
+                onSave = onSave
+            )
         }
     }
 }
@@ -322,6 +346,34 @@ fun StatusPicker(
                 )
             }
         }
+    }
+}
+
+
+@Preview(showBackground = true)
+@Composable
+fun ProfessorScreenNoWindowPreview() {
+    Attendance1Theme {
+        ProfessorScreen(
+            state = LectureUiState(lecture = sampleLectures.last(), checkIns = sampleCheckIns),
+            onOpen = {}, onQueryChange = {}, onOnlyLateChange = {}, onSave = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ProfessorScreenMiddleLatePreview() {
+    Attendance1Theme {
+        ProfessorScreen(
+            state = LectureUiState(
+                lecture = sampleLectures.last(),
+                checkIns = sampleCheckIns,
+                openWindow = Window.MIDDLE,
+                onlyLate = true
+            ),
+            onOpen = {}, onQueryChange = {}, onOnlyLateChange = {}, onSave = {}
+        )
     }
 }
 
