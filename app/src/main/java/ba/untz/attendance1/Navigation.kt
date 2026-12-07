@@ -5,25 +5,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 
 @Serializable
 data object LectureList : NavKey
 
 @Serializable
 data class LectureDetail(val lectureId: String) : NavKey
+
+@Serializable
+data object Students : NavKey
 
 @Composable
 fun AppNavigation(modifier: Modifier = Modifier) {
@@ -40,19 +44,25 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             entry<LectureList> {
                 LectureListScreen(
                     lectures = sampleLectures,
-                    onOpen = { id -> backStack.add(LectureDetail(id)) }
+                    onOpen = { id -> backStack.add(LectureDetail(id)) },
+                    onOpenStudents = { backStack.add(Students) }
                 )
             }
             entry<LectureDetail> { key ->
                 ProfessorRoute(lectureId = key.lectureId)
             }
-        }    )
+            entry<Students> {
+                StudentsRoute()
+            }
+        }
+    )
 }
 
 @Composable
 fun LectureListScreen(
     lectures: List<Lecture>,
     onOpen: (String) -> Unit,
+    onOpenStudents: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -60,6 +70,7 @@ fun LectureListScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(text = "RMAS · Lectures", style = MaterialTheme.typography.titleLarge)
+        Button(onClick = onOpenStudents) { Text("Students") }
         lectures.forEach { lecture ->
             Card(modifier = Modifier.fillMaxWidth().clickable { onOpen(lecture.id) }) {
                 Column(modifier = Modifier.padding(16.dp)) {
